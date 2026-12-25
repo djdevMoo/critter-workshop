@@ -1,5 +1,5 @@
 // Draws the README pictures (docs/*.svg) with the mod's own drawing code. Run: node --experimental-strip-types scripts/readme-art.ts
-import { masthead, room, MAIN_COLOR } from '../hooks/studio.ts'
+import { masthead, room, seat, SEAT, MAIN_COLOR } from '../hooks/studio.ts'
 import { mkdirSync, writeFileSync } from 'node:fs'
 
 const OUT = new URL('../docs', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')
@@ -45,6 +45,26 @@ const column = stack(
   8,
   'The Claude Workshop in the right-hand column: two sessions, one waiting for you',
 )
+/** The chat: Claude beside the working line, and two helpers above the message box. */
+function chat(ink: string, dim: string, box: string, edge: string): string {
+  const at = (worker: any, x: number, y: number) =>
+    seat(worker, true).replace('<svg ', `<svg x="${x}" y="${y}" `).replaceAll('url(#s0)', `url(#${worker.id})`).replaceAll('id="s0"', `id="${worker.id}"`)
+  const say = (text: string, x: number, y: number, size: number, fill: string, weight = 400) =>
+    `<text x="${x}" y="${y}" font-size="${size}" font-weight="${weight}" fill="${fill}">${text}</text>`
+  const [claude, explore, fix] = busy.workers
+  const helper = (worker: any, x: number) =>
+    at(worker, x, 74) + say(worker.name, x + SEAT.width + 8, 88, 12, ink, 500) + say(worker.label, x + SEAT.width + 8, 104, 12, dim)
+  return (
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 164" width="1120" height="328" role="img" font-family="system-ui, Segoe UI, sans-serif">' +
+    '<title>Claude at a small desk beside the working line, with two helpers above the message box</title>' +
+    at(claude, 8, 8) + say('Running tests…', 84, 30, 14, dim) + helper(explore, 8) + helper(fix, 208) +
+    `<rect x="4.5" y="114.5" width="551" height="44" rx="12" fill="${box}" stroke="${edge}"/>` + say('Type / for commands', 20, 141, 14, dim) +
+    '</svg>'
+  )
+}
+writeFileSync(`${OUT}/chat-light.svg`, chat('#2A2622', '#77756E', '#FFFFFF', '#DDD9CF'))
+writeFileSync(`${OUT}/chat-dark.svg`, chat('#EEEBE4', '#9C9A92', '#2B2B2A', '#45433F'))
+
 // GitHub picks a picture by its own theme, so each comes in a fixed light and a fixed dark version.
 const DARK = /@media \(prefers-color-scheme: dark\)\{((?:\.[a-z]\{[^}]*\})+)\}/g
 const light = (svg: string) => svg.replace(DARK, '')

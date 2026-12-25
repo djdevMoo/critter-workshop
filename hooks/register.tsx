@@ -2,7 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
 import type { Critter, Mood, Neighbor, Scene } from '../types'
-import { colorFor, face, isMoving, MAIN_COLOR, masthead, room, shapeFor } from './studio'
+import { colorFor, face, isMoving, MAIN_COLOR, masthead, room, SEAT, seat, shapeFor } from './studio'
 import type { Room, Status, Worker } from './studio'
 
 // The pane an earlier version opened; closed on start. The workshop is its own pane.
@@ -10,7 +10,6 @@ const OLD_PANE = 'critters'
 const PANE = 'workshop'
 const FINISHED_KEY = 'finished'
 const MAIN = 'main'
-const HIDDEN_KEY = 'hidden'
 const SESSION_PREFIX = 's:'
 
 // Change a tag when that value's fields change: it declines what an earlier
@@ -21,14 +20,13 @@ const critters = atom({ plugin: 'critter-meadow', key: 'critters' } as const, []
 const neighbors = atom({ plugin: 'critter-meadow', key: 'neighbors' } as const, [], {
   shape: 'neighbors-1',
 })
-const isHidden = atom({ plugin: 'critter-meadow', key: 'isHidden' } as const, false)
 const finished = atom({ plugin: 'critter-meadow', key: 'finished' } as const, 0)
 const EMPTY_SCENE: Scene = { crew: [], others: [], finished: 0 }
 const scene = atom({ plugin: 'critter-meadow', key: 'scene' } as const, EMPTY_SCENE, { shape: 'scene-1' })
 
 const MINUTE = 60_000
 const NAP_AFTER = 5 * MINUTE
-const AGENT_LINGER = 45_000
+const AGENT_LINGER = 8_000
 const POLL_BUSY = 4_000
 const POLL_QUIET = 20_000
 // Each redraw restarts the pictures' animations, so the pane redraws at most this often,
@@ -41,6 +39,7 @@ type Timer = { cancel(): void }
 // Module state: a reload starts these over, which costs nothing that shows.
 const live = {
   motion: true,
+  inChat: true,
   showOthers: true,
   sessionId: '',
   folder: 'session',
@@ -173,7 +172,9 @@ async function setMood($: EngineInterface, id: string, mood: Mood, label: string
         isAgent: id !== MAIN,
         at,
       }
-      return [...current, fresh].slice(-9)
+      // Claude always keeps a desk; past eight helpers the oldest gives up theirs.
+      const all = [...current, fresh]
+      return [...all.filter(c => !c.isAgent), ...all.filter(c => c.isAgent).slice(-8)]
     }
     return current.map(c => (c.id === id ? { ...c, mood, label, at, name: name ?? c.name } : c))
   })
@@ -196,6 +197,15 @@ async function napIfDone($: EngineInterface): Promise<void> {
 async function removeAgent($: EngineInterface, id: string): Promise<void> {
   live.activeTools.delete(id)
   await update($, critters, current => current.filter(c => c.id !== id || !c.isAgent || c.mood !== 'done'))
+  safely(sceneChanged($))
+}
+
+/** Lets go of helpers that ended while nobody was listening: across a restart or a reload. */
+async function dropGoneHelpers($: EngineInterface): Promise<void> {
+  const agents = await $.agent.list()
+  const running = new Set(agents.filter(a => ['pending', 'running', 'paused'].includes(a.taskStatus)).map(a => a.id))
+  if (!(await read($, critters)).some(c => c.isAgent && !running.has(c.id))) return
+  await update($, critters, current => current.filter(c => !c.isAgent || running.has(c.id)))
   safely(sceneChanged($))
 }
 
@@ -292,14 +302,7 @@ function statusOf(main: Mood | undefined, anyBusy: boolean): Status {
 }
 
 function buildRooms(mine: readonly Critter[], others: readonly Neighbor[]): Room[] {
-  const workers: Worker[] = mine.map(c => ({
-    id: c.id,
-    name: c.name,
-    mood: c.mood,
-    label: c.label,
-    color: c.isAgent ? colorFor(c.id) : MAIN_COLOR,
-    shape: c.isAgent ? shapeFor(c.id) : 'spark',
-  }))
+  const workers = mine.map(toWorker)
   const main = mine.find(c => c.id === MAIN)
   const rooms: Room[] = [
     {
@@ -332,14 +335,35 @@ function buildRooms(mine: readonly Critter[], others: readonly Neighbor[]): Room
   return rooms
 }
 
-async function openWorkshop($: EngineInterface): Promise<void> {
-  // A widget can sit in the session rail, the column beside the chat; the person drags it there once.
-  await $.ui.open({ id: PANE, title: 'Claude Workshop', placement: 'widget' })
+function toWorker(c: Critter): Worker {
+  return {
+    id: c.id,
+    name: c.name,
+    mood: c.mood,
+    label: c.label,
+    color: c.isAgent ? colorFor(c.id) : MAIN_COLOR,
+    shape: c.isAgent ? shapeFor(c.id) : 'spark',
+  }
+}
+
+/**
+ * Who stands above the message box: helpers while they work, and anyone waiting for the
+ * person, here or in another session. Usually nobody, and then nothing is drawn.
+ */
+function onDeck(crew: readonly Critter[], others: readonly Neighbor[]): Worker[] {
+  const waiting = [
+    ...crew.filter(c => c.mood === 'waiting').map(toWorker),
+    ...others
+      .filter(n => n.mood === 'waiting')
+      .map((n): Worker => ({ id: n.id, name: n.name, mood: n.mood, label: n.label, color: MAIN_COLOR, shape: 'spark' })),
+  ]
+  return [...waiting, ...crew.filter(c => c.isAgent && c.mood !== 'waiting').map(toWorker)]
 }
 
 export const register: Register = (on, options) => {
   live.motion = options.motion !== false
   live.showOthers = options.showOtherSessions !== false
+  live.inChat = options.inChat !== false
 
   // ---- Session ----
 
@@ -349,19 +373,19 @@ export const register: Register = (on, options) => {
     live.folder = basename(e.cwd) || 'session'
     await $.command.register({
       name: 'critters',
-      description: 'Open or close the Claude Workshop: Claude and its helpers at work, live',
+      description: 'Open or close the full Claude Workshop',
     })
     // A fresh start or a reload: keep what is there, but make sure Claude is.
     if (!(await read($, critters)).some(c => c.id === MAIN)) {
       await setMood($, MAIN, 'idle', 'hi!', 'Claude')
     }
-    const hidden = (await $.store.get(HIDDEN_KEY)) === true
-    await update($, isHidden, () => hidden)
+    await dropGoneHelpers($).catch(() => undefined)
     await loadFinished($)
     live.lastScene = ''
     await flushScene($)
+    // Earlier versions opened a pane by themselves. This one lives in the chat, so tidy theirs away.
     safely($.ui.close({ id: OLD_PANE }))
-    if (!hidden) safely(openWorkshop($))
+    safely($.ui.close({ id: PANE }))
     if (live.showOthers) {
       schedulePublish($)
       live.pollTimer?.cancel()
@@ -383,13 +407,11 @@ export const register: Register = (on, options) => {
 
   on('command.run', { command: 'critters' }, async $ => {
     const isOpen = (await $.ui.panes()).some(p => p.id === PANE)
-    await $.store.set(HIDDEN_KEY, isOpen)
-    await update($, isHidden, () => isOpen)
     if (isOpen) {
       await $.ui.close({ id: PANE })
       return { text: 'The workshop is closed. Type /critters to open it again.' }
     }
-    await openWorkshop($)
+    await $.ui.open({ id: PANE, title: 'Claude Workshop' })
     return { text: 'The Claude Workshop is open. Type /critters again to close it.' }
   })
 
@@ -399,6 +421,7 @@ export const register: Register = (on, options) => {
     const id = e.agentId ?? MAIN
     live.activeTools.set(id, 0)
     safely(setMood($, id, 'thinking', 'thinking…'))
+    if (id === MAIN) safely(dropGoneHelpers($))
     return next(e)
   })
 
@@ -484,7 +507,60 @@ export const register: Register = (on, options) => {
     return next(e)
   })
 
-  // ---- Drawing: the workshop pane ----
+  // ---- Drawing: in the chat ----
+
+  // The app's own "Working…" line, words, clock and all, with Claude at its desk beside it.
+  on('ui.render', { component: 'Spinner' }, async ($, e, next) => {
+    if (e.surface !== 'desktop' || !live.inChat) return next(e)
+    const crew = (await read($, scene)).crew
+    const found = crew.find(c => c.id === e.requestId) ?? crew.find(c => c.id === MAIN)
+    if (!found) return next(e)
+    // The line shows only while a turn runs, so a mood left from before it reads as thinking.
+    const worker = toWorker(isMoving(found.mood) ? found : { ...found, mood: 'thinking' })
+    const { Box, Svg } = $.ui.resolve(e)
+    return (
+      <Box alignItems="center" gap="sm">
+        <Svg source={seat(worker, live.motion)} alt="" width={SEAT.width} height={SEAT.height} />
+        {await next(e)}
+      </Box>
+    )
+  }).catch(($, e, next) => next(e))
+
+  // Above the message box: the helpers at work, and anyone waiting for the person.
+  on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
+    if (e.surface !== 'desktop' || !live.inChat || e.props.hasSurvey || e.props.isCollapsed) return next(e)
+    const shown = await read($, scene)
+    const everyone = onDeck(shown.crew, live.showOthers ? shown.others : [])
+    if (everyone.length === 0) return next(e)
+    const fit = Math.max(1, Math.min(4, Math.floor((e.props.bodyColumns || 90) / 28)))
+    const seated = everyone.slice(0, fit)
+    const more = everyone.length - seated.length
+    const { Box, Svg, Text } = $.ui.resolve(e)
+    return (
+      <Box alignItems="center" gap="md">
+        {seated.map(w => (
+          <Box key={w.id} alignItems="center" gap="sm" flexShrink={1} minWidth={0}>
+            <Svg source={seat(w, live.motion)} alt="" width={SEAT.width} height={SEAT.height} />
+            <Box flexDirection="column" flexShrink={1} minWidth={0}>
+              <Text size="footnote" weight="medium" wrap="truncate-end">
+                {w.name}
+              </Text>
+              <Text size="footnote" dimColor wrap="truncate-end">
+                {w.label}
+              </Text>
+            </Box>
+          </Box>
+        ))}
+        {more > 0 ? (
+          <Text size="footnote" dimColor>
+            {`+${more} more`}
+          </Text>
+        ) : null}
+      </Box>
+    )
+  }).catch(($, e, next) => next(e))
+
+  // ---- Drawing: the full workshop, opened with /critters ----
 
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
     const shown = await read($, scene)

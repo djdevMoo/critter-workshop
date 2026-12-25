@@ -1,6 +1,6 @@
 {
   "name": "critter-meadow",
-  "description": "The Claude Workshop: a pixel-art pane showing Claude and its helpers at work, live.",
+  "description": "Claude and its helpers at tiny pixel-art desks, right in the Claude desktop app.",
   "owner": {
     "name": "djdevMoo"
   },

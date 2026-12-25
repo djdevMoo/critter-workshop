@@ -517,6 +517,71 @@ function desk(w: Worker, x: number, top: number, index: number, a: Anim, motion:
   return `<g><title>${esc(`${w.name}: ${w.label}`)}</title>${out}</g>`
 }
 
+// ---- One small seat, for inside the chat ----
+
+/** A seat's size on screen in CSS pixels: two to each drawn pixel, so the art stays sharp. */
+export const SEAT = { width: 68, height: 32 }
+
+/**
+ * One worker at a small desk on a clear background, to stand beside the app's own text.
+ * It says nothing in words, so a new label alone never changes the picture.
+ */
+export function seat(w: Worker, motion: boolean): string {
+  const a: Anim = markup => (motion ? markup : '')
+  const loop = (attr: string, values: string, dur: string, more = '') =>
+    a(`<animate attributeName="${attr}" values="${values}" dur="${dur}" ${more}repeatCount="indefinite"/>`)
+  const isAsleep = w.mood === 'sleeping'
+  const x = 1
+  const y = 2
+  const deskY = 13
+  const dark = shade(w.color, 0.45)
+  const rows = SPRITES[w.shape]
+  let figure = sprite(rows, x, y, {
+    B: w.color,
+    D: dark,
+    E: isAsleep ? dark : C.ink,
+    C: C.cheek,
+    M: shade(w.color, 0.55),
+    // On a clear background the spark's pale tips would vanish into a light theme.
+    A: w.shape === 'spark' ? '#E8956F' : ACCENT[w.shape],
+    W: shade(w.color, -0.45),
+  })
+  if (motion && !isAsleep) {
+    const blink = (3.5 + rand(hash(w.id)) * 2.5).toFixed(1)
+    rows.forEach((row, r) => {
+      for (let i = 0; i < row.length; i++) {
+        if (row[i] !== 'E') continue
+        figure += px(x + i, y + r, 1, 1, w.color, loop('opacity', '0;0;1;0', `${blink}s`, 'keyTimes="0;0.93;0.96;1" ')).replace(
+          '<rect ',
+          '<rect opacity="0" ',
+        )
+      }
+    })
+  }
+  // One slow breath, whatever the work: calm enough to sit next to text.
+  if (isMoving(w.mood)) {
+    figure = `<g>${a(`<animateTransform attributeName="transform" type="translate" values="0 0;0 ${-U / 2};0 0" dur="1.8s" repeatCount="indefinite"/>`)}${figure}</g>`
+  }
+  let out = figure
+
+  // The monitor, then the desk in front of them both.
+  out += px(15, 1, 18, 12, '#6B5D54') + screen(w, 16, 2, '0', a)
+  out += px(0, deskY, 34, 2, C.wood) + px(0, deskY + 2, 34, 1, C.woodEdge)
+
+  const hand = shade(w.color, 0.12)
+  if (w.mood === 'waiting') {
+    out += px(0, 8, 2, 3, hand, loop('y', `${8 * U};${7 * U};${8 * U}`, '0.8s'))
+  } else if (['writing', 'talking', 'running', 'searching', 'browsing'].includes(w.mood)) {
+    for (const [hx, begin] of [[3, '0s'], [9, '0.15s']] as const) {
+      out += px(hx, deskY - 1, 2, 1, hand, loop('y', `${(deskY - 1) * U};${(deskY - 2) * U};${(deskY - 1) * U}`, '0.5s', `begin="${begin}" `))
+    }
+  }
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${SEAT.width} ${SEAT.height}" width="${SEAT.width}" height="${SEAT.height}" ` +
+    `shape-rendering="crispEdges">${out}</svg>`
+  )
+}
+
 // ---- The room around the desks ----
 
 function windowPane(x: number, y: number, phase: Phase, isLit: boolean, a: Anim): string {

@@ -44,7 +44,6 @@ declare module 'claude-code' {
     'critter-meadow': {
       critters: Shaped<Critter[]>
       neighbors: Shaped<Neighbor[]>
-      isHidden: boolean
       /** Jobs finished today: helpers done and replies finished, across sessions. */
       finished: number
       /** The pane reads only this, so a burst of tool calls redraws it once, not ten times. */

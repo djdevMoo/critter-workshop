@@ -14,11 +14,12 @@ const PANE = {
   },
 } as const
 
-test('the workshop opens, a tool call puts Claude to work, and a finished reply counts', async ($, on) => {
+test('the full workshop never opens itself, and shows a tool call at work', async ($, on) => {
   mock.store(on)
   const clock = mock.clock(on, { now: 1_000 })
   let opened = 0
   on('command.register', () => ({ value: { command: 'critters' } }))
+  on('agent.list', () => ({ value: [] }))
   on('session.id', () => ({ value: 'test-session' }))
   on('ui.close', () => ({ value: undefined }))
   on('ui.open', () => {
@@ -39,7 +40,7 @@ test('the workshop opens, a tool call puts Claude to work, and a finished reply 
   })
 
   await $.session.start({ cwd: '/home/me/my-app', surface: 'desktop', isInteractive: true })
-  expect(opened).toBe(1)
+  expect(opened).toBe(0)
   await $.tool.call({ tool: 'Read', file_path: '/x/notes.md' })
   expect(during).toContain('reading notes.md')
   expect(during).toContain('my-app')
@@ -80,4 +81,75 @@ test('the workshop opens, a tool call puts Claude to work, and a finished reply 
   expect(cornerTree).toContain('CLAUDE WORKSHOP')
   expect(cornerTree).not.toContain('thinking…')
   await corner.unmount()
+})
+
+const BAND = {
+  plugin: 'critter-meadow',
+  component: 'AbovePrompt',
+  requestId: 'site:above-prompt',
+  props: {
+    hasSurvey: false,
+    isCollapsed: false,
+    isWorking: true,
+    maxRows: 10,
+    bodyColumns: 90,
+    scroll: { offset: 0, bodyRows: 10 },
+    view: {},
+  },
+} as const
+
+const LINE = {
+  plugin: 'critter-meadow',
+  component: 'Spinner',
+  requestId: 'main',
+  props: { word: 'Creating notes.md', message: null, suffix: '…', mode: 'tool-use' },
+} as const
+
+test('Claude sits beside the working line, and helpers come and go above the message box', async ($, on) => {
+  mock.store(on)
+  const clock = mock.clock(on, { now: 1_000 })
+  on('command.register', () => ({ value: { command: 'critters' } }))
+  on('agent.list', () => ({ value: [] }))
+  on('session.id', () => ({ value: 'test-session' }))
+  on('ui.close', () => ({ value: undefined }))
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('classic.SubagentStart', () => ({}))
+  on('classic.SubagentStop', () => ({}))
+  on('ui.render', { component: 'Spinner' }, ($, e) => $.ui.resolve(e).Text({ children: [`${e.props.word}${e.props.suffix}`] }))
+  on('ui.render', { component: 'AbovePrompt' }, ($, e) => $.ui.resolve(e).Box({}))
+  await $.session.start({ cwd: '/home/me/my-app', surface: 'desktop', isInteractive: true })
+
+  // The app's own words stay, with one picture beside them.
+  const line = await $.ui.mount({ ...LINE, surface: 'desktop' })
+  const drawn = JSON.stringify(await line.drawn())
+  expect(drawn).toContain('Creating notes.md')
+  expect(drawn.split('<svg').length - 1).toBe(1)
+  await line.unmount()
+
+  // The terminal's line is left alone.
+  const plain = await $.ui.mount({ ...LINE, surface: 'terminal' })
+  expect(JSON.stringify(await plain.drawn())).not.toContain('<svg')
+  await plain.unmount()
+
+  // Nobody helping, nothing above the message box.
+  const band = await $.ui.mount({ ...BAND, surface: 'desktop' })
+  expect(JSON.stringify(await band.drawn())).not.toContain('<svg')
+
+  for (const n of [1, 2, 3, 4, 5]) {
+    await $.classic.SubagentStart({ agent_id: `a${n}`, agent_type: `Helper ${n}` })
+  }
+  await clock.advance(3_000)
+  const busy = JSON.stringify(await band.drawn())
+  expect(busy).toContain('Helper 1')
+  expect(busy.split('<svg').length - 1).toBe(3)
+  expect(busy).toContain('+2 more')
+
+  for (const n of [1, 2, 3, 4, 5]) {
+    await $.classic.SubagentStop({ agent_id: `a${n}`, agent_type: `Helper ${n}`, stop_hook_active: false, agent_transcript_path: '' })
+  }
+  await clock.advance(3_000)
+  expect(JSON.stringify(await band.drawn())).toContain('done!')
+  await clock.advance(12_000)
+  expect(JSON.stringify(await band.drawn())).not.toContain('<svg')
+  await band.unmount()
 })
