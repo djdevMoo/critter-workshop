@@ -39,11 +39,11 @@ function stack(parts: Drawn[], gap: number, title: string): string {
 }
 
 mkdirSync(OUT, { recursive: true })
-const hero = stack([masthead(stats, clock, true, false, 4), room(busy, clock, true, 4)], 8, 'The Claude Workshop: Claude and three helpers at work in one cottage')
+const hero = stack([masthead(stats, clock, true, false, 4), room(busy, clock, true, 4)], 8, 'The Critter Workshop: Claude and three helpers at work in one cottage')
 const column = stack(
   [masthead(stats, clock, true, false, 2), room(busy, clock, true, 2), room(asking, clock, true, 2)],
   8,
-  'The Claude Workshop in the right-hand column: two sessions, one waiting for you',
+  'The Critter Workshop in the right-hand column: two sessions, one waiting for you',
 )
 /** The chat: Claude beside the working line, and two helpers above the message box. */
 function chat(ink: string, dim: string, box: string, edge: string): string {

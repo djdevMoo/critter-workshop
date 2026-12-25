@@ -1,6 +1,6 @@
 <div align="center">
 
-# Critter Meadow
+# Critter Workshop
 
 ### Claude and its helpers at tiny desks, right in the Claude desktop app
 
@@ -35,7 +35,7 @@ work, and the rest of the time there's nothing there at all.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/hero-dark.svg">
-  <img alt="The Claude Workshop: a masthead with live counts above a terracotta-roofed cottage where Claude runs tests while three helpers read, edit and search at their desks" src="docs/hero-light.svg" width="760">
+  <img alt="The Critter Workshop: a masthead with live counts above a terracotta-roofed cottage where Claude runs tests while three helpers read, edit and search at their desks" src="docs/hero-light.svg" width="760">
 </picture>
 
 </div>
@@ -78,7 +78,7 @@ Workers blink, mugs steam, and lamps glow over busy desks.
 At the prompt of a terminal Claude Code session:
 
 ```
-/plugin install critter-meadow --marketplace djdevMoo/critter-meadow
+/plugin install critter-workshop --marketplace djdevMoo/critter-workshop
 ```
 
 Answer `y` to add the marketplace, then pick a scope. User scope loads it in every session, including the desktop
@@ -90,11 +90,11 @@ app's Code tab.
 From a shell:
 
 ```
-claude plugin install critter-meadow --marketplace djdevMoo/critter-meadow
+claude plugin install critter-workshop --marketplace djdevMoo/critter-workshop
 ```
 
 In the desktop app, where `/plugin` doesn't run: click **+** next to the prompt box, then **Plugins**, **Add
-marketplace** with `djdevMoo/critter-meadow`, then **Add plugin**.
+marketplace** with `djdevMoo/critter-workshop`, then **Add plugin**.
 
 </details>
 
@@ -106,7 +106,7 @@ marketplace** with `djdevMoo/critter-meadow`, then **Add plugin**.
 
 ## Options
 
-Set these in the plugin's settings, or under `pluginConfigs["critter-meadow"].options` in `~/.claude/settings.json`.
+Set these in the plugin's settings, or under `pluginConfigs["critter-workshop"].options` in `~/.claude/settings.json`.
 
 | Option | Default | What it does |
 |---|---|---|

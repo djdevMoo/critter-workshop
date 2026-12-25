@@ -1,13 +1,13 @@
 {
-  "name": "critter-meadow",
-  "version": "0.2.0",
+  "name": "critter-workshop",
+  "version": "0.3.0",
   "description": "Claude at a tiny pixel-art desk beside the desktop app's Working line, with its helpers above the message box while they work. /critters opens the full workshop.",
   "author": {
     "name": "djdevMoo",
     "url": "https://github.com/djdevMoo"
   },
-  "homepage": "https://github.com/djdevMoo/critter-meadow",
-  "repository": "https://github.com/djdevMoo/critter-meadow",
+  "homepage": "https://github.com/djdevMoo/critter-workshop",
+  "repository": "https://github.com/djdevMoo/critter-workshop",
   "license": "MIT",
   "keywords": [
     "pixel-art",

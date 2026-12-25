@@ -41,7 +41,7 @@ export type Neighbor = {
 
 declare module 'claude-code' {
   interface PluginState {
-    'critter-meadow': {
+    'critter-workshop': {
       critters: Shaped<Critter[]>
       neighbors: Shaped<Neighbor[]>
       /** Jobs finished today: helpers done and replies finished, across sessions. */

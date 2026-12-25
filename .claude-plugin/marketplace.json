@@ -1,12 +1,12 @@
 {
-  "name": "critter-meadow",
+  "name": "critter-workshop",
   "description": "Claude and its helpers at tiny pixel-art desks, right in the Claude desktop app.",
   "owner": {
     "name": "djdevMoo"
   },
   "plugins": [
     {
-      "name": "critter-meadow",
+      "name": "critter-workshop",
       "source": "./"
     }
   ]

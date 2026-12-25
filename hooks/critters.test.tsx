@@ -1,11 +1,11 @@
 import { expect, mock, test } from 'claude-code/testing'
 
 const PANE = {
-  plugin: 'critter-meadow',
+  plugin: 'critter-workshop',
   component: 'Pane',
   requestId: 'workshop',
   props: {
-    title: 'Claude Workshop',
+    title: 'Critter Workshop',
     isFocused: false,
     bodyColumns: 60,
     placement: 'dock',
@@ -49,7 +49,7 @@ test('the full workshop never opens itself, and shows a tool call at work', asyn
   await clock.advance(3_000)
   const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
   const tree = JSON.stringify(await ui.drawn())
-  expect(tree).toContain('CLAUDE WORKSHOP')
+  expect(tree).toContain('CRITTER WORKSHOP')
   expect(tree).toContain('crispEdges')
   expect(tree).toContain('thinking…') // back to thinking once the read is done
   await ui.unmount()
@@ -78,13 +78,13 @@ test('the full workshop never opens itself, and shows a tool call at work', asyn
   // Floating in a corner of the chat, it shows the counts alone.
   const corner = await $.ui.mount({ ...PANE, props: { ...PANE.props, placement: 'widget', anchoredEdges: ['bottom', 'right'] }, surface: 'desktop' })
   const cornerTree = JSON.stringify(await corner.drawn())
-  expect(cornerTree).toContain('CLAUDE WORKSHOP')
+  expect(cornerTree).toContain('CRITTER WORKSHOP')
   expect(cornerTree).not.toContain('thinking…')
   await corner.unmount()
 })
 
 const BAND = {
-  plugin: 'critter-meadow',
+  plugin: 'critter-workshop',
   component: 'AbovePrompt',
   requestId: 'site:above-prompt',
   props: {
@@ -99,7 +99,7 @@ const BAND = {
 } as const
 
 const LINE = {
-  plugin: 'critter-meadow',
+  plugin: 'critter-workshop',
   component: 'Spinner',
   requestId: 'main',
   props: { word: 'Creating notes.md', message: null, suffix: '…', mode: 'tool-use' },

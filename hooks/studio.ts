@@ -1,4 +1,4 @@
-// The Claude Workshop: a pixel-art cutaway of little clay-roofed workshops,
+// The Critter Workshop: a pixel-art cutaway of little clay-roofed workshops,
 // one per Claude Code session. Each worker at a desk is Claude or one of its
 // helpers, its screen and pose showing what it is doing right now.
 //
@@ -835,7 +835,7 @@ export function masthead(
     { O: MAIN_COLOR },
   )
   out += '<g shape-rendering="auto">'
-  out += `<text class="t" x="28" y="15" font-size="12.5" font-weight="800" letter-spacing="1.2">CLAUDE WORKSHOP</text>`
+  out += `<text class="t" x="28" y="15" font-size="12" font-weight="800" letter-spacing="0.6">CRITTER WORKSHOP</text>`
   out += `<text class="s" x="28" y="26" font-size="7.5" letter-spacing="1">YOUR CREW, LIVE</text>`
   out += `<circle cx="${width - 54}" cy="11" r="3" fill="${isLive ? '#6FBF5A' : '#9A8F88'}">${isLive ? a('<animate attributeName="opacity" values="1;0.3;1" dur="1.4s" repeatCount="indefinite"/>') : ''}</circle>`
   out += `<text class="s" x="${width - 48}" y="14" font-size="8" font-weight="700">${isLive ? 'LIVE' : 'QUIET'}</text>`
@@ -856,6 +856,6 @@ export function masthead(
     out += `<text class="s" x="${x + 8}" y="${y + (isCompact ? 28 : 41)}" font-size="6.5" font-weight="700" letter-spacing="1">${label}</text>`
   })
   out += '</g>'
-  const alt = `Claude Workshop: ${stats.rooms} rooms, ${stats.crew} crew, ${stats.working} working, ${stats.finished} finished`
+  const alt = `Critter Workshop: ${stats.rooms} rooms, ${stats.crew} crew, ${stats.working} working, ${stats.finished} finished`
   return { svg: `${open(width, height, alt)}${out}</svg>`, alt, width, height }
 }

@@ -14,15 +14,15 @@ const SESSION_PREFIX = 's:'
 
 // Change a tag when that value's fields change: it declines what an earlier
 // version stored, which outlives a reload.
-const critters = atom({ plugin: 'critter-meadow', key: 'critters' } as const, [], {
+const critters = atom({ plugin: 'critter-workshop', key: 'critters' } as const, [], {
   shape: 'critters-1',
 })
-const neighbors = atom({ plugin: 'critter-meadow', key: 'neighbors' } as const, [], {
+const neighbors = atom({ plugin: 'critter-workshop', key: 'neighbors' } as const, [], {
   shape: 'neighbors-1',
 })
-const finished = atom({ plugin: 'critter-meadow', key: 'finished' } as const, 0)
+const finished = atom({ plugin: 'critter-workshop', key: 'finished' } as const, 0)
 const EMPTY_SCENE: Scene = { crew: [], others: [], finished: 0 }
-const scene = atom({ plugin: 'critter-meadow', key: 'scene' } as const, EMPTY_SCENE, { shape: 'scene-1' })
+const scene = atom({ plugin: 'critter-workshop', key: 'scene' } as const, EMPTY_SCENE, { shape: 'scene-1' })
 
 const MINUTE = 60_000
 const NAP_AFTER = 5 * MINUTE
@@ -373,7 +373,7 @@ export const register: Register = (on, options) => {
     live.folder = basename(e.cwd) || 'session'
     await $.command.register({
       name: 'critters',
-      description: 'Open or close the full Claude Workshop',
+      description: 'Open or close the full Critter Workshop',
     })
     // A fresh start or a reload: keep what is there, but make sure Claude is.
     if (!(await read($, critters)).some(c => c.id === MAIN)) {
@@ -411,8 +411,8 @@ export const register: Register = (on, options) => {
       await $.ui.close({ id: PANE })
       return { text: 'The workshop is closed. Type /critters to open it again.' }
     }
-    await $.ui.open({ id: PANE, title: 'Claude Workshop' })
-    return { text: 'The Claude Workshop is open. Type /critters again to close it.' }
+    await $.ui.open({ id: PANE, title: 'Critter Workshop' })
+    return { text: 'The Critter Workshop is open. Type /critters again to close it.' }
   })
 
   // ---- What Claude and its helpers are doing ----
@@ -579,7 +579,7 @@ export const register: Register = (on, options) => {
       const { Box, Text } = $.ui.resolve(e)
       return (
         <Box flexDirection="column">
-          <Text bold>{`Claude Workshop · ${stats.working} working · ${stats.finished} finished today`}</Text>
+          <Text bold>{`Critter Workshop · ${stats.working} working · ${stats.finished} finished today`}</Text>
           {rooms.map(r => (
             <Box flexDirection="column" marginTop={1}>
               <Text bold>{`${String(r.number).padStart(2, '0')} ${r.title} · ${r.status}`}</Text>
